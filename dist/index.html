@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bảng trắng Toán</title>
+<script>
+window.MathJax = { startup: { typeset: false }, svg: { fontCache: 'none' }, options: { enableMenu: false, enableAssistiveMml: false } };
+</script>
+<script defer src="vendor/mathjax/tex-svg.js"></script>
+<script defer src="vendor/mathlive/mathlive.min.js"></script>
+<script defer src="vendor/jspdf/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2330;--mute:#6b7385;--line:#e3e6ec;--acc:#3b6cf6;--accbg:#e8eefe}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#stage{position:fixed;inset:0;background:#fff radial-gradient(#cfd4de 1px,transparent 1px) 0 0/24px 24px}
+#stage.nogrid{background-image:none}
+#board{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+#bar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;box-shadow:0 4px 18px rgba(20,30,60,.1);z-index:10}
+.grp{display:flex;align-items:center;gap:2px;padding:0 5px;border-right:1px solid var(--line)}
+.grp:last-child{border:0}
+.b{min-width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;cursor:pointer;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.b:hover{background:#f0f2f6}.b.on{background:var(--accbg);color:var(--acc)}.b:disabled{opacity:.35;cursor:default}
+.b.pri{background:var(--acc);color:#fff}.b.pri:hover{background:#2f5ce0}
+.sw{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0;margin:0 1px}
+.sw.on{box-shadow:0 0 0 2px var(--acc)}
+input[type=color]{width:26px;height:26px;border:0;padding:0;background:none;cursor:pointer}
+select{height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;padding:0 4px;color:var(--ink)}
+.wrap{position:relative}
+.pop{position:absolute;top:calc(100% + 8px);right:0;min-width:210px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 28px rgba(20,30,60,.16);display:flex;flex-direction:column;gap:4px}
+.pop[hidden]{display:none}
+.pop .b{justify-content:flex-start;width:100%}
+.pop label{display:flex;align-items:center;gap:8px;color:var(--mute);padding:2px 6px}
+.row4{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.row4 .b{justify-content:center;border:1px solid var(--line)}
+#ed{position:fixed;z-index:20;max-width:calc(100vw - 16px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 10px 36px rgba(20,30,60,.22);display:flex;flex-wrap:wrap;gap:14px}
+.ed-main{width:420px;max-width:100%;display:flex;flex-direction:column;gap:8px}
+.pal{width:268px;max-width:100%;display:flex;flex-direction:column;gap:6px;border-left:1px solid var(--line);padding-left:14px}
+.pal[hidden],#prevWrap[hidden]{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:3px}
+.tabs button{border:0;background:#f0f2f6;border-radius:7px;padding:3px 8px;font:inherit;font-size:12px;cursor:pointer;color:var(--mute)}
+.tabs button.on{background:var(--accbg);color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;max-height:250px;overflow:auto}
+.grid button{height:36px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;padding:0 2px;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.grid button:hover{background:var(--accbg);border-color:var(--acc)}
+.grid svg{max-width:100%;max-height:28px}
+#prevWrap{display:flex;flex-direction:column;gap:4px}
+.prev{min-height:70px;border:1px dashed var(--line);border-radius:10px;padding:8px;display:flex;align-items:center;justify-content:center;overflow:auto;background:#fafbfc}
+#ed[hidden]{display:none}
+.ed-h{display:flex;justify-content:space-between;align-items:baseline}
+.hint{color:var(--mute);font-size:12px}
+math-field{width:100%;font-size:26px;border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff}
+math-field:focus-within{outline:2px solid var(--acc)}
+#tex{width:100%;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:8px;font:13px/1.4 ui-monospace,Consolas,monospace;color:var(--ink)}
+.ed-f{display:flex;gap:6px;justify-content:flex-end}
+.ed-f .b{border:1px solid var(--line)}.ed-f .b.pri{border-color:var(--acc)}
+#hint{position:fixed;left:12px;bottom:10px;color:var(--mute);font-size:12px;background:rgba(255,255,255,.85);padding:3px 8px;border-radius:8px;z-index:5;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:8px 14px;border-radius:10px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:86vw}
+#toast.on{opacity:1}
+#bTog,.ht{display:none}
+@media (pointer:coarse){.hd{display:none}.ht{display:inline}}
+@media (max-width:700px){
+  #bar{top:max(8px,env(safe-area-inset-top));left:8px;right:8px;transform:none;max-width:none;justify-content:flex-start}
+  .grp{flex-wrap:wrap;padding:0 3px;gap:0}
+  .b{min-width:30px;height:32px;padding:0 5px}
+  #bTog{display:inline-flex}
+  #bar.min .grp:not(:first-child){display:none}
+  #bar.min #bTog svg{transform:rotate(180deg)}
+  .pop{position:fixed;top:auto;left:8px;right:8px;bottom:16px;min-width:0;z-index:30}
+  #ed{left:8px!important;right:8px;top:max(8px,env(safe-area-inset-top))!important;max-height:calc(100dvh - 16px);overflow:auto;flex-direction:column;flex-wrap:nowrap;gap:10px}
+  .ed-main{width:100%}
+  .pal{width:100%;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:8px}
+  .grid{grid-template-columns:repeat(8,1fr);max-height:none}
+  #hint{font-size:11px;bottom:6px}
+}
+</style>
+</head>
+<body>
+<div id="stage"><svg id="board"><g id="world"><g id="objs"></g><g id="ui"></g><g id="lz" pointer-events="none"></g></g></svg></div>
+
+<div id="bar">
+  <div class="grp">
+    <button class="b" data-tool="select" title="Chọn / di chuyển (V)"></button>
+    <button class="b" data-tool="pen" title="Bút vẽ (P)"></button>
+    <button class="b" data-tool="eraser" title="Tẩy (E)"></button>
+    <button class="b" data-tool="text" title="Văn bản (T)"></button>
+    <button class="b" data-tool="math" title="Công thức toán (F)"></button>
+    <button class="b" data-tool="line" title="Đường thẳng (L)"></button>
+    <button class="b" data-tool="arrow" title="Mũi tên (A)"></button>
+    <button class="b" data-tool="rect" title="Chữ nhật (R)"></button>
+    <button class="b" data-tool="ellipse" title="Elip (O)"></button>
+    <button class="b" data-tool="laser" title="Bút laze, nét tự biến mất (K)"></button>
+    <button class="b" data-tool="hand" title="Kéo bảng (H hoặc giữ Space)"></button>
+    <button class="b" id="bTog" data-i="chev" title="Thu gọn / mở rộng thanh công cụ"></button>
+  </div>
+  <div class="grp">
+    <span id="sws"></span>
+    <input type="color" id="color" value="#1d2330" title="Màu tùy chọn">
+    <select id="wsel" title="Độ dày nét"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>8</option><option>12</option></select>
+    <select id="fsel" title="Cỡ chữ / công thức"><option>16</option><option>20</option><option>24</option><option selected>28</option><option>36</option><option>48</option><option>64</option></select>
+  </div>
+  <div class="grp">
+    <button class="b" id="bUndo" data-i="undo" title="Hoàn tác (Ctrl+Z)"></button>
+    <button class="b" id="bRedo" data-i="redo" title="Làm lại (Ctrl+Y)"></button>
+  </div>
+  <div class="grp">
+    <button class="b" id="zOut" title="Thu nhỏ (-)">−</button>
+    <button class="b" id="zl" title="Về 100%" style="min-width:52px">100%</button>
+    <button class="b" id="zIn" title="Phóng to (+)">+</button>
+    <button class="b" id="zFit" data-i="fit" title="Vừa nội dung"></button>
+    <button class="b" id="bGrid" data-i="grid" title="Bật/tắt lưới"></button>
+  </div>
+  <div class="grp">
+    <div class="wrap"><button class="b" id="bFile">Tệp ▾</button>
+      <div class="pop" id="popFile" hidden>
+        <button class="b" id="fSave">Lưu bảng (.json)</button>
+        <button class="b" id="fOpen">Mở bảng (.json)</button>
+        <button class="b" id="fTex">Xuất LaTeX (.tex)</button>
+        <button class="b" id="fClear">Xóa hết</button>
+      </div></div>
+    <div class="wrap"><button class="b pri" id="bExp">Xuất ▾</button>
+      <div class="pop" id="popExp" hidden>
+        <label>Tỉ lệ ảnh <select id="escale"><option value="1">1×</option><option value="2" selected>2×</option><option value="3">3×</option></select></label>
+        <label><input type="checkbox" id="etrans"> Nền trong suốt (PNG, SVG)</label>
+        <div class="row4">
+          <button class="b" data-exp="png">PNG</button><button class="b" data-exp="jpg">JPG</button>
+          <button class="b" data-exp="svg">SVG</button><button class="b" data-exp="pdf">PDF</button>
+        </div>
+      </div></div>
+  </div>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<div id="ed" hidden>
+  <div class="ed-main">
+    <div class="ed-h"><b id="edTitle">Công thức</b><span class="hint" id="edHint"></span></div>
+    <math-field id="mf"></math-field>
+    <textarea id="tex" rows="2" spellcheck="false"></textarea>
+    <div id="prevWrap"><span class="hint">Kết quả hiển thị trên bảng:</span><div class="prev" id="prev"></div></div>
+    <div class="ed-f"><button class="b" id="edNo">Hủy</button><button class="b pri" id="edOk">Chèn</button></div>
+  </div>
+  <div class="pal" id="pal">
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="grid"></div>
+    <span class="hint">Bấm ký hiệu để chèn tại vị trí con trỏ (rê chuột để xem mã LaTeX).</span>
+  </div>
+</div>
+<div id="hint"><span class="hd">Lăn chuột / kéo chuột giữa: di chuyển · Ctrl+lăn: thu phóng · Nhấp đúp để sửa công thức/chữ</span><span class="ht">Hai ngón: thu phóng và di chuyển · Chạm đúp (công cụ chọn) để sửa công thức/chữ</span></div>
+<div id="toast"></div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const FONT = '"Segoe UI",system-ui,Arial,sans-serif';
+const $ = s => document.querySelector(s);
+const S = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.append(e); return e; };
+const r1 = n => Math.round(n * 10) / 10;
+const svg = $('#board'), world = $('#world'), layer = $('#objs'), ui = $('#ui'), stage = $('#stage');
+
+let objs = [], sel = null, tool = 'pen', uid = 1, drag = null, space = false, edState = null;
+let view = { x: 0, y: 0, k: 1 };
+const cfg = { color: '#1d2330', w: 3, fs: 28 };
+const nodes = new Map(), undo = [], redo = [];
+
+/* ---------- icons ---------- */
+const P = {
+  select: '<path d="M5 3l14 7-6 2-2 6z"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+  eraser: '<path d="M7 20h11M5 14l8-8 6 6-6 6H9z"/>', text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  math: '<path d="M17 5H7l6 7-6 7h10"/>', line: '<path d="M5 19L19 5"/>', arrow: '<path d="M5 19L19 5M9 5h10v10"/>',
+  rect: '<rect x="4" y="6" width="16" height="12" rx="1"/>', ellipse: '<ellipse cx="12" cy="12" rx="8" ry="6"/>',
+  laser: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  hand: '<path d="M8 13V6a1.5 1.5 0 013 0v5m0-6a1.5 1.5 0 013 0v6m0-4a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-1a6 6 0 01-5-3l-2-4a1.5 1.5 0 012.5-1.5L8 14"/>',
+  undo: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>', redo: '<path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/>',
+  chev: '<path d="M6 15l6-6 6 6"/>',
+  fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', grid: '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'
+};
+document.querySelectorAll('[data-tool],[data-i]').forEach(b => {
+  b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[b.dataset.tool || b.dataset.i]}</svg>`;
+});
+const COLORS = ['#1d2330', '#e03131', '#2f9e44', '#1c7ed6', '#f08c00', '#7048e8'];
+COLORS.forEach(c => { const b = document.createElement('button'); b.className = 'sw'; b.style.background = c; b.dataset.c = c; b.onclick = () => setProp('color', c); $('#sws').append(b); });
+
+/* ---------- math (MathJax -> SVG) ---------- */
+const mcache = new Map();
+function mathInfo(o) {
+  const key = o.latex + '|' + o.size;
+  if (mcache.has(key)) return mcache.get(key);
+  const s = MathJax.tex2svg(o.latex, { display: true }).querySelector('svg');
+  const k = o.size / 2; // 1ex ~ size/2 px
+  const w = r1(parseFloat(s.getAttribute('width')) * k), h = r1(parseFloat(s.getAttribute('height')) * k);
+  s.setAttribute('width', w); s.setAttribute('height', h);
+  ['style', 'focusable', 'role', 'aria-hidden'].forEach(a => s.removeAttribute(a));
+  const info = { html: s.outerHTML, w, h };
+  mcache.set(key, info);
+  return info;
+}
+
+/* ---------- build / render ---------- */
+function pathD(p) {
+  if (p.length < 2) return `M${p[0][0]} ${p[0][1]}l.01 0`;
+  let d = `M${p[0]}`;
+  for (let i = 1; i < p.length - 1; i++) d += `Q${p[i]} ${r1((p[i][0] + p[i + 1][0]) / 2)} ${r1((p[i][1] + p[i + 1][1]) / 2)}`;
+  return d + `L${p[p.length - 1]}`;
+}
+function arrowD(o) {
+  const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), L = Math.max(12, o.w * 4);
+  const q = t => `${r1(o.x2 - L * Math.cos(a + t))} ${r1(o.y2 - L * Math.sin(a + t))}`;
+  return `M${o.x1} ${o.y1}L${o.x2} ${o.y2}M${q(.45)}L${o.x2} ${o.y2}L${q(-.45)}`;
+}
+function build(o) {
+  const g = S('g', { 'data-id': o.id, transform: `translate(${o.x} ${o.y})` });
+  const stroke = { stroke: o.color, 'stroke-width': o.w, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+  let m = null;
+  if (o.type === 'path') m = S('path', { ...stroke, d: pathD(o.pts) });
+  else if (o.type === 'line') m = S('path', { ...stroke, d: `M${o.x1} ${o.y1}L${o.x2} ${o.y2}` });
+  else if (o.type === 'arrow') m = S('path', { ...stroke, d: arrowD(o) });
+  else if (o.type === 'rect') m = S('rect', { ...stroke, width: o.rw, height: o.rh, rx: 2 });
+  else if (o.type === 'ellipse') m = S('ellipse', { ...stroke, cx: o.rw / 2, cy: o.rh / 2, rx: o.rw / 2, ry: o.rh / 2 });
+  if (m) {
+    g.append(m);
+    const h = m.cloneNode();
+    h.setAttribute('class', 'hit'); h.setAttribute('stroke', 'transparent');
+    h.setAttribute('stroke-width', Math.max(o.w, 14)); h.setAttribute('pointer-events', 'stroke');
+    g.append(h);
+  } else if (o.type === 'text') {
+    const t = S('text', { fill: o.color, 'font-size': o.size, 'font-family': FONT }, g);
+    o.text.split('\n').forEach((ln, i) => { const s = S('tspan', { x: 0, y: r1(o.size * (.95 + 1.3 * i)) }, t); s.textContent = ln; });
+  } else if (o.type === 'math') {
+    g.setAttribute('color', o.color);
+    g.insertAdjacentHTML('beforeend', mathInfo(o).html);
+  }
+  return g;
+}
+function bbOf(o, g) { if (o.type === 'math') { const m = mathInfo(o); return { x: 0, y: 0, width: m.w, height: m.h }; } return g.getBBox(); }
+const getBB = o => bbOf(o, nodes.get(o.id));
+function finish(g, o) {
+  if (o.type !== 'math' && o.type !== 'text') return;
+  const b = bbOf(o, g);
+  g.prepend(S('rect', { x: b.x, y: b.y, width: b.width, height: b.height, fill: 'transparent', class: 'hit' }));
+}
+function addNode(o) { objs.push(o); const g = build(o); layer.append(g); nodes.set(o.id, g); finish(g, o); }
+function refresh(o) { const old = nodes.get(o.id), g = build(o); layer.replaceChild(g, old); nodes.set(o.id, g); finish(g, o); }
+function render() {
+  layer.replaceChildren(); nodes.clear();
+  objs.forEach(o => { const g = build(o); layer.append(g); nodes.set(o.id, g); finish(g, o); });
+  drawSel(); btns(); save();
+}
+function drawSel() {
+  ui.replaceChildren();
+  const o = objs.find(o => o.id === sel);
+  if (!o || !nodes.has(o.id)) return;
+  const b = getBB(o), p = 6 / view.k;
+  S('rect', { x: o.x + b.x - p, y: o.y + b.y - p, width: b.width + 2 * p, height: b.height + 2 * p, rx: 4, fill: 'none', stroke: '#3b6cf6', 'stroke-width': 1.5, 'stroke-dasharray': '5 4', 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none' }, ui);
+}
+
+/* ---------- history / storage ---------- */
+function btns() { $('#bUndo').disabled = !undo.length; $('#bRedo').disabled = !redo.length; }
+function pushUndo() { undo.push(JSON.stringify(objs)); if (undo.length > 100) undo.shift(); redo.length = 0; btns(); }
+function restore(s) { objs = JSON.parse(s); sel = null; render(); }
+function doUndo() { if (!undo.length) return; redo.push(JSON.stringify(objs)); restore(undo.pop()); }
+function doRedo() { if (!redo.length) return; undo.push(JSON.stringify(objs)); restore(redo.pop()); }
+let saveT;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('wb-math-v1', JSON.stringify({ objs, view })); } catch (e) {} }, 300); }
+const fixUid = () => { uid = objs.reduce((m, o) => Math.max(m, o.id), 0) + 1; };
+
+/* ---------- view ---------- */
+function applyView() {
+  world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+  stage.style.backgroundSize = `${24 * view.k}px ${24 * view.k}px`;
+  stage.style.backgroundPosition = `${view.x}px ${view.y}px`;
+  $('#zl').textContent = Math.round(view.k * 100) + '%';
+  drawSel(); save();
+}
+function zoomAt(mx, my, f) {
+  const k = Math.min(8, Math.max(.1, view.k * f)); f = k / view.k;
+  view.x = mx - (mx - view.x) * f; view.y = my - (my - view.y) * f; view.k = k; applyView();
+}
+const zoomC = f => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); };
+function toWorld(e) { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left - view.x) / view.k, (e.clientY - r.top - view.y) / view.k]; }
+function bounds() {
+  if (!objs.length) return null;
+  let x0 = 1 / 0, y0 = 1 / 0, x1 = -1 / 0, y1 = -1 / 0;
+  objs.forEach(o => { const b = getBB(o), m = (o.w || 0) / 2; x0 = Math.min(x0, o.x + b.x - m); y0 = Math.min(y0, o.y + b.y - m); x1 = Math.max(x1, o.x + b.x + b.width + m); y1 = Math.max(y1, o.y + b.y + b.height + m); });
+  const p = 24; return { x: x0 - p, y: y0 - p, w: x1 - x0 + 2 * p, h: y1 - y0 + 2 * p };
+}
+function fit() {
+  const b = bounds(); if (!b) { view = { x: 0, y: 0, k: 1 }; return applyView(); }
+  const r = svg.getBoundingClientRect(), k = Math.min(2, (r.width - 40) / b.w, (r.height - 120) / b.h);
+  view = { k, x: (r.width - b.w * k) / 2 - b.x * k, y: (r.height - b.h * k) / 2 - b.y * k + 30 }; applyView();
+}
+
+/* ---------- tools ---------- */
+const CUR = { select: 'default', pen: 'crosshair', eraser: 'crosshair', text: 'text', math: 'text', line: 'crosshair', arrow: 'crosshair', rect: 'crosshair', ellipse: 'crosshair', laser: 'crosshair', hand: 'grab' };
+
+/* ---------- bút laze: nét tự tan dần, không lưu, không xuất ---------- */
+const lz = $('#lz'), HOLD = 2000, FADE = 800; // giữ nguyên HOLD ms sau khi thả chuột, rồi mờ dần trong FADE ms
+let lasers = [], lzRaf = 0;
+function lzTick() {
+  const now = performance.now();
+  lasers = lasers.filter(s => s.live || now - s.end < HOLD + FADE);
+  lz.replaceChildren();
+  lasers.forEach(s => {
+    const g = S('g', { opacity: s.live ? 1 : Math.min(1, 1 - (now - s.end - HOLD) / FADE) }, lz);
+    const d = pathD(s.pts), a = { d, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    S('path', { ...a, stroke: '#ff3b30', 'stroke-opacity': .25, 'stroke-width': 16 / view.k }, g);
+    S('path', { ...a, stroke: '#ff3b30', 'stroke-width': 5 / view.k }, g);
+    S('path', { ...a, stroke: '#ffd5d0', 'stroke-width': 1.8 / view.k }, g);
+  });
+  lzRaf = lasers.length ? requestAnimationFrame(lzTick) : 0;
+}
+const lzKick = () => { if (!lzRaf) lzRaf = requestAnimationFrame(lzTick); };
+function setTool(t) {
+  tool = t; if (t !== 'select') { sel = null; drawSel(); }
+  document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  svg.style.cursor = CUR[t];
+}
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+function setProp(k, v) {
+  cfg[k] = v;
+  document.querySelectorAll('.sw').forEach(s => s.classList.toggle('on', s.dataset.c === cfg.color));
+  const o = objs.find(o => o.id === sel), f = { color: 'color', w: 'w', fs: 'size' }[k];
+  if (!o || !(f in o)) return;
+  pushUndo(); o[f] = v; refresh(o); drawSel(); save();
+}
+$('#color').oninput = e => setProp('color', e.target.value);
+$('#wsel').onchange = e => { setProp('w', +e.target.value); e.target.blur(); };
+$('#fsel').onchange = e => { setProp('fs', +e.target.value); e.target.blur(); };
+$('#escale').onchange = e => e.target.blur();
+
+const hitId = el => { const g = el && el.closest && el.closest('[data-id]'); return g ? +g.getAttribute('data-id') : null; };
+function erase(e) {
+  const id = hitId(document.elementFromPoint(e.clientX, e.clientY));
+  if (!id) return;
+  objs = objs.filter(o => o.id !== id);
+  nodes.get(id)?.remove(); nodes.delete(id); if (sel === id) { sel = null; drawSel(); }
+}
+function shapeMove(d, x, y, shift) {
+  const o = d.o;
+  if (o.type === 'line' || o.type === 'arrow') { o.x2 = r1(x); o.y2 = r1(y); }
+  else { o.x = r1(Math.min(d.x0, x)); o.y = r1(Math.min(d.y0, y)); o.rw = r1(Math.abs(x - d.x0)); o.rh = r1(Math.abs(y - d.y0)); if (shift) o.rw = o.rh = Math.max(o.rw, o.rh); }
+  refresh(o);
+}
+function updatePath(o) { const g = nodes.get(o.id), d = pathD(o.pts); g.children[0].setAttribute('d', d); g.children[1].setAttribute('d', d); }
+
+/* cảm ứng: hai ngón = thu phóng + di chuyển bảng */
+const ptrs = new Map(); let pinch = null, lastTap = { id: 0, t: 0 };
+function abortDrag() {
+  const d = drag; if (!d) return; drag = null;
+  if (d.m === 'pen' || d.m === 'shape') { objs = objs.filter(q => q !== d.o); nodes.get(d.o.id)?.remove(); nodes.delete(d.o.id); undo.pop(); btns(); }
+  else if (d.m === 'move' && d.pushed) { d.o.x = d.ox; d.o.y = d.oy; nodes.get(d.o.id).setAttribute('transform', `translate(${d.ox} ${d.oy})`); undo.pop(); btns(); drawSel(); }
+  else if (d.m === 'laser') { d.s.live = false; d.s.end = performance.now(); }
+}
+function pinchPts() { const [a, b] = [...ptrs.values()], r = svg.getBoundingClientRect(); return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mx: (a[0] + b[0]) / 2 - r.left, my: (a[1] + b[1]) / 2 - r.top }; }
+function startPinch() { const p = pinchPts(); pinch = { d: p.d, k: view.k, wx: (p.mx - view.x) / view.k, wy: (p.my - view.y) / view.k }; }
+function movePinch() { const p = pinchPts(), k = Math.min(8, Math.max(.1, pinch.k * p.d / pinch.d)); view.k = k; view.x = p.mx - pinch.wx * k; view.y = p.my - pinch.wy * k; applyView(); }
+svg.addEventListener('contextmenu', e => e.preventDefault());
+
+svg.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') e.preventDefault(); // chặn sự kiện chuột giả sau khi chạm (tránh mất focus ô nhập)
+  ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (edState) { commitEd(); return; }
+  if (e.pointerType === 'touch' && ptrs.size === 2) { abortDrag(); startPinch(); return; }
+  if (pinch || ptrs.size > 2) return;
+  if (e.button === 1 || (e.button === 0 && (tool === 'hand' || space))) {
+    e.preventDefault(); drag = { m: 'pan', sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y };
+    svg.setPointerCapture(e.pointerId); svg.style.cursor = 'grabbing'; return;
+  }
+  if (e.button !== 0) return;
+  const [x, y] = toWorld(e);
+  svg.setPointerCapture(e.pointerId);
+  if (tool === 'select') {
+    sel = hitId(e.target); drawSel();
+    const o = objs.find(o => o.id === sel), now = Date.now();
+    if (o && (o.type === 'math' || o.type === 'text') && lastTap.id === o.id && now - lastTap.t < 350) { lastTap.t = 0; openEd(o, o.type, o.x, o.y, e.clientX, e.clientY); return; }
+    lastTap = { id: sel, t: now };
+    if (o) drag = { m: 'move', o, sx: x, sy: y, ox: o.x, oy: o.y, pushed: false };
+  } else if (tool === 'eraser') { pushUndo(); drag = { m: 'erase' }; erase(e); }
+  else if (tool === 'pen') {
+    pushUndo(); const o = { id: uid++, type: 'path', x: 0, y: 0, pts: [[r1(x), r1(y)]], color: cfg.color, w: cfg.w };
+    addNode(o); drag = { m: 'pen', o };
+  } else if (tool === 'laser') {
+    const s = { pts: [[r1(x), r1(y)]], live: true }; lasers.push(s); drag = { m: 'laser', s }; lzKick();
+  } else if (tool === 'text' || tool === 'math') drag = { m: 'place', x, y, cx: e.clientX, cy: e.clientY };
+  else {
+    pushUndo();
+    const o = (tool === 'line' || tool === 'arrow')
+      ? { id: uid++, type: tool, x: 0, y: 0, x1: r1(x), y1: r1(y), x2: r1(x), y2: r1(y), color: cfg.color, w: cfg.w }
+      : { id: uid++, type: tool, x: r1(x), y: r1(y), rw: 0, rh: 0, color: cfg.color, w: cfg.w };
+    addNode(o); drag = { m: 'shape', o, x0: x, y0: y };
+  }
+});
+svg.addEventListener('pointermove', e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch) { if (ptrs.size >= 2) movePinch(); return; }
+  if (!drag) return;
+  const [x, y] = toWorld(e);
+  if (drag.m === 'pan') { view.x = drag.vx + e.clientX - drag.sx; view.y = drag.vy + e.clientY - drag.sy; applyView(); }
+  else if (drag.m === 'move') {
+    if (!drag.pushed) { pushUndo(); drag.pushed = true; }
+    const o = drag.o; o.x = r1(drag.ox + x - drag.sx); o.y = r1(drag.oy + y - drag.sy);
+    nodes.get(o.id).setAttribute('transform', `translate(${o.x} ${o.y})`); drawSel();
+  } else if (drag.m === 'erase') erase(e);
+  else if (drag.m === 'pen') {
+    const p = drag.o.pts, l = p[p.length - 1];
+    if (Math.hypot(x - l[0], y - l[1]) * view.k > 1.5) { p.push([r1(x), r1(y)]); updatePath(drag.o); }
+  } else if (drag.m === 'laser') {
+    const p = drag.s.pts, l = p[p.length - 1];
+    if (Math.hypot(x - l[0], y - l[1]) * view.k > 1.5) p.push([r1(x), r1(y)]);
+  } else if (drag.m === 'shape') shapeMove(drag, x, y, e.shiftKey);
+});
+function endDrag() {
+  if (!drag) return;
+  const d = drag; drag = null; svg.style.cursor = space ? 'grab' : CUR[tool];
+  if (d.m === 'laser') { d.s.live = false; d.s.end = performance.now(); return; }
+  if (d.m === 'shape') {
+    const o = d.o, tiny = (o.type === 'line' || o.type === 'arrow') ? Math.hypot(o.x2 - o.x1, o.y2 - o.y1) < 3 : o.rw < 3 && o.rh < 3;
+    if (tiny) { objs = objs.filter(q => q !== o); undo.pop(); nodes.get(o.id).remove(); nodes.delete(o.id); btns(); return; }
+  }
+  if (d.m === 'place') { openEd(null, tool, d.x, d.y, d.cx, d.cy); return; }
+  if (d.m !== 'pan') save();
+}
+const ptrUp = e => { ptrs.delete(e.pointerId); if (pinch && ptrs.size < 2) pinch = null; endDrag(); };
+svg.addEventListener('pointerup', ptrUp);
+svg.addEventListener('pointercancel', ptrUp);
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.ctrlKey) { const r = svg.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .01)); }
+  else { view.x -= e.deltaX; view.y -= e.deltaY; applyView(); }
+}, { passive: false });
+
+/* ---------- editor (formula / text) ---------- */
+const ed = $('#ed'), mf = $('#mf'), tex = $('#tex');
+const hasMF = () => !!customElements.get('math-field');
+function openEd(o, kind, x, y, cx, cy) {
+  edState = { o, kind, x, y };
+  const isMath = kind === 'math';
+  $('#edTitle').textContent = isMath ? 'Công thức toán' : 'Văn bản';
+  $('#edHint').textContent = isMath ? 'Enter: chèn · Esc: hủy' : 'Ctrl+Enter: chèn · Esc: hủy';
+  $('#edOk').textContent = o ? 'Cập nhật' : 'Chèn';
+  const val = o ? (isMath ? o.latex : o.text) : '';
+  mf.hidden = !isMath || !hasMF();
+  tex.value = val; tex.rows = isMath ? 2 : 4;
+  tex.placeholder = isMath ? 'Mã LaTeX, ví dụ: \\int_0^1 x^2\\,dx' : 'Nhập văn bản...';
+  if (!mf.hidden) { mf.mathVirtualKeyboardPolicy = 'manual'; mf.value = val; }
+  $('#pal').hidden = !isMath; $('#prevWrap').hidden = !isMath;
+  if (isMath) { buildPal(); upPrev(); }
+  ed.hidden = false;
+  ed.style.left = Math.max(8, Math.min(cx, innerWidth - ed.offsetWidth - 8)) + 'px';
+  ed.style.top = Math.max(8, Math.min(cy + 8, innerHeight - ed.offsetHeight - 8)) + 'px';
+  setTimeout(() => (mf.hidden ? tex : mf).focus(), 30);
+}
+function closeEd() { ed.hidden = true; edState = null; if (document.activeElement) document.activeElement.blur(); }
+function commitEd() {
+  if (!edState) return;
+  const { o, kind, x, y } = edState;
+  const v = curVal().trim();
+  closeEd();
+  if (!v) return;
+  pushUndo();
+  if (o) { if (kind === 'math') o.latex = v; else o.text = v; refresh(o); drawSel(); }
+  else addNode(kind === 'math'
+    ? { id: uid++, type: 'math', x: r1(x), y: r1(y), latex: v, size: cfg.fs, color: cfg.color }
+    : { id: uid++, type: 'text', x: r1(x), y: r1(y), text: v, size: cfg.fs, color: cfg.color });
+  save();
+}
+const mfVal = () => mf.value.replace(/\\placeholder(\[[^\]]*\])?\{[^{}]*\}/g, '');
+const curVal = () => (edState && edState.kind === 'math' && !mf.hidden) ? mfVal() : tex.value;
+mf.addEventListener('input', () => { tex.value = mfVal(); upPrev(); });
+tex.addEventListener('input', () => { if (!mf.hidden) mf.value = tex.value; upPrev(); });
+
+/* live preview + symbol palette */
+function miniSvg(latex, size, display) {
+  const s = MathJax.tex2svg(latex, { display: !!display }).querySelector('svg'), k = size / 2;
+  s.setAttribute('width', r1(parseFloat(s.getAttribute('width')) * k)); s.setAttribute('height', r1(parseFloat(s.getAttribute('height')) * k));
+  ['style', 'focusable', 'role', 'aria-hidden'].forEach(a => s.removeAttribute(a));
+  return s.outerHTML;
+}
+function upPrev() {
+  if (!edState || edState.kind !== 'math') return;
+  const v = curVal().trim(), p = $('#prev');
+  p.style.color = (edState.o && edState.o.color) || cfg.color;
+  p.innerHTML = v ? miniSvg(v, 26, true) : '<span class="hint">Kết quả sẽ hiện ở đây khi bạn gõ</span>';
+}
+const G = s => s.split(' ').map(n => '\\' + n);
+const PAL = [
+  ['Cơ bản', [['\\frac{#?}{#?}', '\\frac{a}{b}'], ['^{#?}', 'x^{n}'], ['_{#?}', 'x_{n}'], ['\\sqrt{#?}', '\\sqrt{x}'], ['\\sqrt[#?]{#?}', '\\sqrt[n]{x}'],
+    ['\\sum_{#?}^{#?}', '\\sum'], ['\\prod_{#?}^{#?}', '\\prod'], ['\\int_{#?}^{#?}', '\\int'], ['\\oint', '\\oint'], ['\\lim_{#?\\to #?}', '\\lim'],
+    ['\\left(#?\\right)', '(\\ )'], ['\\left[#?\\right]', '[\\ ]'], ['\\left\\{#?\\right\\}', '\\{\\ \\}'], ['\\left|#?\\right|', '|x|'], ['\\binom{#?}{#?}', '\\binom{n}{k}'],
+    ...G('pm mp times div cdot infty partial nabla')]],
+  ['Hy Lạp', G('alpha beta gamma delta epsilon varepsilon zeta eta theta lambda mu nu xi pi rho sigma tau phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Phi Psi Omega')],
+  ['Quan hệ', G('neq leq geq approx equiv sim simeq propto ll gg cong perp parallel in notin ni subset subseteq supset supseteq cup cap setminus emptyset mid')],
+  ['Mũi tên & logic', G('to leftarrow Rightarrow Leftarrow Leftrightarrow leftrightarrow mapsto uparrow downarrow forall exists nexists neg land lor therefore because vdash')],
+  ['Hàm & khác', [...G('sin cos tan cot arcsin arccos arctan sinh cosh log ln exp max min sup inf det gcd'),
+    ['\\vec{#?}', '\\vec{v}'], ['\\overline{#?}', '\\overline{x}'], ['\\hat{#?}', '\\hat{x}'], ['\\dot{#?}', '\\dot{x}'], ['\\bar{#?}', '\\bar{x}'], ['\\tilde{#?}', '\\tilde{x}'],
+    '\\mathbb{R}', '\\mathbb{N}', '\\mathbb{Z}', '\\mathbb{Q}', '\\mathbb{C}', ...G('ldots cdots vdots ddots'), ['\\text{#?}', '\\text{abc}'],
+    ['\\begin{pmatrix}#?&#?\\\\#?&#?\\end{pmatrix}', '\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}'], ['\\begin{cases}#?&#?\\\\#?&#?\\end{cases}', '\\begin{cases}a&b\\\\c&d\\end{cases}']]]
+];
+const pcache = new Map();
+let palBuilt = false;
+function showTab(i) {
+  [...$('#tabs').children].forEach((b, j) => b.classList.toggle('on', i === j));
+  const g = $('#grid'); g.replaceChildren();
+  PAL[i][1].forEach(x => {
+    const [ins, pv] = Array.isArray(x) ? x : [x, x];
+    if (!pcache.has(pv)) pcache.set(pv, miniSvg(pv, 20));
+    const b = document.createElement('button');
+    b.title = ins.replace(/#[?@0]/g, '▢'); b.innerHTML = pcache.get(pv); b.onclick = () => insertSym(ins);
+    g.append(b);
+  });
+}
+function buildPal() {
+  if (palBuilt) return; palBuilt = true;
+  PAL.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => showTab(i); $('#tabs').append(b); });
+  $('#pal').addEventListener('mousedown', e => e.preventDefault()); // giữ con trỏ trong ô nhập
+  showTab(0);
+}
+function insertSym(s) {
+  if (!mf.hidden) { mf.insert(s, { focus: true }); tex.value = mfVal(); }
+  else {
+    const a = tex.selectionStart; let t = s.replace(/#[?@0]/g, ''); if (/[a-zA-Z]$/.test(t)) t += ' ';
+    tex.setRangeText(t, a, tex.selectionEnd, 'end');
+    const i = t.indexOf('{}'); if (i >= 0) tex.setSelectionRange(a + i + 1, a + i + 1);
+    tex.focus();
+  }
+  upPrev();
+}
+ed.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEd(); }
+  else if (e.key === 'Enter' && (edState.kind === 'math' ? !e.shiftKey : (e.ctrlKey || e.metaKey))) { e.preventDefault(); e.stopPropagation(); commitEd(); }
+}, true);
+$('#edOk').onclick = commitEd; $('#edNo').onclick = closeEd;
+
+/* ---------- export ---------- */
+function svgString(transparent) {
+  const b = bounds(); if (!b) { alert('Bảng đang trống.'); return null; }
+  const c = layer.cloneNode(true);
+  c.querySelectorAll('.hit').forEach(n => n.remove());
+  c.querySelectorAll('[data-id]').forEach(n => n.removeAttribute('data-id'));
+  const bg = transparent ? '' : `<rect x="${r1(b.x)}" y="${r1(b.y)}" width="${r1(b.w)}" height="${r1(b.h)}" fill="#fff"/>`;
+  const s = `<svg xmlns="${NS}" width="${r1(b.w)}" height="${r1(b.h)}" viewBox="${r1(b.x)} ${r1(b.y)} ${r1(b.w)} ${r1(b.h)}">${bg}${new XMLSerializer().serializeToString(c)}</svg>`;
+  return { s, w: b.w, h: b.h };
+}
+async function toCanvas(scale, transparent) {
+  const r = svgString(transparent); if (!r) return null;
+  scale = Math.min(scale, (ANDROID ? 4096 : 8000) / Math.max(r.w, r.h));
+  const url = URL.createObjectURL(new Blob([r.s], { type: 'image/svg+xml;charset=utf-8' }));
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(r.w * scale); cv.height = Math.ceil(r.h * scale);
+  const cx = cv.getContext('2d');
+  if (!transparent) { cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); }
+  cx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+  return { cv, w: r.w, h: r.h };
+}
+const ANDROID = /Android/i.test(navigator.userAgent), TAURI = window.__TAURI__;
+let toastT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+async function dl(blob, name) {
+  if (TAURI && TAURI.dialog && TAURI.fs) { // trong app Tauri: hộp thoại lưu của hệ thống + ghi file bằng Rust
+    try {
+      const mime = (blob.type || 'application/octet-stream').split(';')[0];
+      const path = await TAURI.dialog.save({ defaultPath: name, filters: [{ name, extensions: [ANDROID ? mime : name.split('.').pop()] }] });
+      if (!path) return;
+      await TAURI.fs.writeFile(path, new Uint8Array(await blob.arrayBuffer()));
+      toast('Đã lưu ' + name);
+    } catch (err) { alert('Không lưu được file: ' + err); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+async function doExport(fmt) {
+  const scale = +$('#escale').value, tr = $('#etrans').checked;
+  try {
+    if (fmt === 'svg') { const r = svgString(tr); if (r) dl(new Blob([r.s], { type: 'image/svg+xml' }), 'bang-trang.svg'); }
+    else if (fmt === 'png') { const r = await toCanvas(scale, tr); if (r) r.cv.toBlob(b => dl(b, 'bang-trang.png'), 'image/png'); }
+    else if (fmt === 'jpg') { const r = await toCanvas(scale, false); if (r) r.cv.toBlob(b => dl(b, 'bang-trang.jpg'), 'image/jpeg', .95); }
+    else if (fmt === 'pdf') {
+      if (!window.jspdf) { alert('Không tải được thư viện PDF (cần kết nối mạng).'); return; }
+      const r = await toCanvas(Math.max(scale, 2), false); if (!r) return;
+      const pdf = new window.jspdf.jsPDF({ orientation: r.w > r.h ? 'l' : 'p', unit: 'px', format: [r.w, r.h], hotfixes: ['px_scaling'] });
+      pdf.addImage(r.cv.toDataURL('image/png'), 'PNG', 0, 0, r.w, r.h); dl(pdf.output('blob'), 'bang-trang.pdf');
+    }
+  } catch (err) { alert('Xuất file thất bại: ' + err); }
+  closePops();
+}
+document.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => doExport(b.dataset.exp));
+
+const texEsc = s => s.replace(/[\\&%$#_{}~^]/g, c => ({ '\\': '\\textbackslash{}', '&': '\\&', '%': '\\%', '$': '\\$', '#': '\\#', '_': '\\_', '{': '\\{', '}': '\\}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}' })[c]);
+function exportTex() {
+  const items = objs.filter(o => o.type === 'math' || o.type === 'text').sort((a, b) => a.y - b.y || a.x - b.x);
+  if (!items.length) { alert('Chưa có công thức hoặc văn bản.'); return; }
+  const body = items.map(o => o.type === 'math' ? `\\[\n${o.latex}\n\\]` : texEsc(o.text).split('\n').join(' \\\\\n')).join('\n\n');
+  const doc = `\\documentclass[12pt]{article}\n\\usepackage[utf8]{inputenc}\n\\usepackage[T5]{fontenc}\n\\usepackage{amsmath,amssymb}\n\\begin{document}\n\n${body}\n\n\\end{document}\n`;
+  dl(new Blob([doc], { type: 'application/x-tex' }), 'bang-trang.tex');
+}
+
+/* ---------- file / popovers ---------- */
+function closePops() { $('#popFile').hidden = true; $('#popExp').hidden = true; }
+function togglePop(id) { const p = $(id), h = p.hidden; closePops(); p.hidden = !h; }
+$('#bFile').onclick = e => { e.stopPropagation(); togglePop('#popFile'); };
+$('#bExp').onclick = e => { e.stopPropagation(); togglePop('#popExp'); };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.wrap')) closePops(); });
+$('#fSave').onclick = () => { dl(new Blob([JSON.stringify({ app: 'math-whiteboard', v: 1, objs })], { type: 'application/json' }), 'bang-trang.json'); closePops(); };
+$('#fOpen').onclick = () => { closePops(); $('#file').click(); };
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!Array.isArray(d.objs)) throw 0;
+    pushUndo(); objs = d.objs; sel = null; fixUid(); render(); fit();
+  } catch (err) { alert('File không đúng định dạng bảng trắng.'); }
+};
+$('#fTex').onclick = () => { exportTex(); closePops(); };
+$('#fClear').onclick = () => { closePops(); if (objs.length && confirm('Xóa toàn bộ nội dung? (có thể hoàn tác bằng Ctrl+Z)')) { pushUndo(); objs = []; sel = null; render(); } };
+$('#bUndo').onclick = doUndo; $('#bRedo').onclick = doRedo;
+$('#zIn').onclick = () => zoomC(1.25); $('#zOut').onclick = () => zoomC(.8);
+$('#zl').onclick = () => { view = { x: 0, y: 0, k: 1 }; applyView(); };
+$('#zFit').onclick = fit;
+$('#bGrid').onclick = () => stage.classList.toggle('nogrid');
+$('#bTog').onclick = () => $('#bar').classList.toggle('min');
+document.addEventListener('visibilitychange', () => { if (document.hidden) try { localStorage.setItem('wb-math-v1', JSON.stringify({ objs, view })); } catch (e) {} });
+
+/* ---------- keyboard ---------- */
+const KEYS = { k: 'laser', v: 'select', p: 'pen', e: 'eraser', t: 'text', f: 'math', m: 'math', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', h: 'hand' };
+addEventListener('keydown', e => {
+  const t = document.activeElement;
+  if (edState || (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'MATH-FIELD' || (t.tagName === 'INPUT' && !['color', 'checkbox', 'range'].includes(t.type))))) return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); }
+  else if (mod && k === 'y') { e.preventDefault(); doRedo(); }
+  else if (mod && k === 's') { e.preventDefault(); $('#fSave').click(); }
+  else if (mod) return;
+  else if (k === ' ') { e.preventDefault(); if (!space) { space = true; svg.style.cursor = 'grab'; } }
+  else if ((k === 'delete' || k === 'backspace') && sel) { e.preventDefault(); pushUndo(); objs = objs.filter(o => o.id !== sel); sel = null; render(); }
+  else if (k === 'escape') { sel = null; drawSel(); closePops(); }
+  else if (k === '+' || k === '=') zoomC(1.25);
+  else if (k === '-') zoomC(.8);
+  else if (KEYS[k]) setTool(KEYS[k]);
+});
+addEventListener('keyup', e => { if (e.key === ' ') { space = false; svg.style.cursor = CUR[tool]; } });
+
+/* ---------- init ---------- */
+async function init() {
+  if (!window.MathJax || !MathJax.startup) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;top:80px;left:0;right:0;text-align:center;color:#c00">Không tải được thư viện MathJax. Hãy kiểm tra kết nối mạng và tải lại trang.</p>'); return; }
+  await MathJax.startup.promise;
+  try { const MF = customElements.get('math-field'); if (MF) MF.soundsDirectory = null; } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem('wb-math-v1') || 'null'); if (d && Array.isArray(d.objs)) { objs = d.objs; if (d.view) view = d.view; fixUid(); } } catch (e) {}
+  setProp('color', cfg.color); setTool('pen'); applyView(); render();
+}
+addEventListener('load', init);
+</script>
+</body>
+</html>
